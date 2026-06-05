@@ -1,0 +1,206 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>Army Lager System</title>
+<style>
+body{
+background:#0f1410;
+color:#d8e0c8;
+font-family:Arial;
+margin:0;
+}
+header{
+background:#1f2b1f;
+padding:18px;
+text-align:center;
+font-size:28px;
+font-weight:bold;
+border-bottom:2px solid #556b2f;
+}
+.container{
+display:flex;
+gap:20px;
+padding:20px;
+}
+.panel{
+background:#1a1f1a;
+border:1px solid #556b2f;
+border-radius:12px;
+padding:15px;
+}
+.left{flex:2;}
+.right{flex:1;}
+.item{
+background:#232923;
+padding:12px;
+border-radius:10px;
+margin-bottom:12px;
+}
+.timer{
+margin-top:8px;
+padding:6px;
+border-radius:6px;
+background:#161b16;
+display:flex;
+justify-content:space-between;
+align-items:center;
+}
+.yellow{color:gold;}
+.red{color:red;}
+button{
+background:#556b2f;
+border:none;
+padding:10px;
+border-radius:8px;
+color:white;
+cursor:pointer;
+margin-top:8px;
+}
+input,select{
+width:100%;
+padding:10px;
+margin-top:8px;
+border-radius:8px;
+border:none;
+background:#2c332c;
+color:white;
+}
+.deleteBtn{
+background:#8b0000;
+padding:4px 8px;
+font-size:12px;
+}
+</style>
+</head>
+<body>
+
+<header>US ARMY LAGER SYSTEM</header>
+
+<div class="container">
+
+<div class="panel left">
+<h2>Lagerübersicht</h2>
+<div id="items"></div>
+
+<h3>Item hinzufügen</h3>
+<input id="itemName" placeholder="Item Name">
+<input id="itemAmount" type="number" placeholder="Menge">
+<button onclick="addItem()">Hinzufügen</button>
+</div>
+
+<div class="panel right">
+<h2>Timer System</h2>
+
+<select id="timerItem"></select>
+
+<input id="timerDays" type="number" placeholder="Tage">
+<input id="timerHours" type="number" placeholder="Stunden">
+
+<button onclick="addTimer()">Einfügen</button>
+</div>
+
+</div>
+
+<script>
+let items = JSON.parse(localStorage.getItem("armyStorage") || "[]");
+
+function save(){
+localStorage.setItem("armyStorage", JSON.stringify(items));
+}
+
+function addItem(){
+const name=document.getElementById("itemName").value;
+const amount=document.getElementById("itemAmount").value;
+
+if(!name || !amount)return;
+
+items.push({
+name:name,
+amount:amount,
+timers:[]
+});
+
+render();
+}
+
+function addTimer(){
+const index=document.getElementById("timerItem").value;
+const days=parseInt(document.getElementById("timerDays").value||0);
+const hours=parseInt(document.getElementById("timerHours").value||0);
+
+if(index==="") return;
+
+const end=new Date().getTime() + ((days*24+hours)*60*60*1000);
+
+items[index].timers.push(end);
+
+render();
+}
+
+function deleteTimer(itemIndex,timerIndex){
+items[itemIndex].timers.splice(timerIndex,1);
+render();
+}
+
+function render(){
+const itemsDiv=document.getElementById("items");
+const select=document.getElementById("timerItem");
+
+itemsDiv.innerHTML="";
+select.innerHTML="";
+
+items.forEach((item,itemIndex)=>{
+
+const option=document.createElement("option");
+option.value=itemIndex;
+option.textContent=item.name;
+select.appendChild(option);
+
+let timerHTML="";
+
+item.timers.forEach((timer,timerIndex)=>{
+const now=new Date().getTime();
+const diff=timer-now;
+
+const totalSeconds=Math.floor(diff/1000);
+
+const days=Math.floor(totalSeconds/86400);
+const hours=Math.floor((totalSeconds%86400)/3600);
+const minutes=Math.floor((totalSeconds%3600)/60);
+const seconds=Math.floor(totalSeconds%60);
+
+let cls="";
+if(days<2){cls="red";}
+else if(days<4){cls="yellow";}
+
+timerHTML+=`
+<div class="timer ${cls}">
+<span>${days}T ${hours}H ${minutes}M ${seconds}S</span>
+<button class="deleteBtn" onclick="deleteTimer(${itemIndex},${timerIndex})">🗑</button>
+</div>
+`;
+});
+
+const div=document.createElement("div");
+div.className="item";
+
+div.innerHTML=`
+<b>${item.name}</b><br>
+Bestand: ${item.amount}
+${timerHTML}
+`;
+
+itemsDiv.appendChild(div);
+});
+
+save();
+}
+
+setInterval(render,1000);
+render();
+</script>
+
+</body>
+</html>
